@@ -19,6 +19,8 @@ import {
   AtSign,
   CheckCircle2,
   Sparkles,
+  Brain,
+  TrendingUp,
 } from "lucide-react";
 import toast from "react-hot-toast";
 
@@ -35,6 +37,8 @@ export default function IssueDetailPage({
   const [mapMounted, setMapMounted] = useState(false);
   const [isResolveOpen, setIsResolveOpen] = useState(false);
   const { isOpen, message, showLoginPrompt, closeLoginPrompt } = useLoginPrompt();
+  const [aiInsights, setAiInsights] = useState<any>(null);
+  const [loadingAi, setLoadingAi] = useState(true);
 
   useEffect(() => {
     fetchIssue();
@@ -47,11 +51,27 @@ export default function IssueDetailPage({
       const data = await res.json();
       if (data.success) {
         setIssue(data.data);
+        fetchAiInsights();
       }
     } catch {
       // Error
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchAiInsights = async () => {
+    setLoadingAi(true);
+    try {
+      const res = await fetch(`/api/issues/${id}/insights`);
+      const data = await res.json();
+      if (data.success) {
+        setAiInsights(data.data);
+      }
+    } catch {
+      // Fail silently
+    } finally {
+      setLoadingAi(false);
     }
   };
 
@@ -290,6 +310,67 @@ export default function IssueDetailPage({
               <p className="text-slate-300 leading-relaxed whitespace-pre-wrap">
                 {issue.description}
               </p>
+            </div>
+          )}
+
+          {/* AI local predictive analytics card */}
+          {!isResolved && (
+            <div className="p-6 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800/40 to-slate-900 border border-teal-500/10 shadow-2xl relative overflow-hidden backdrop-blur-xl">
+              <div className="absolute top-0 right-0 w-[200px] h-[100px] bg-teal-500/5 rounded-full blur-2xl pointer-events-none" />
+              
+              <div className="flex items-center justify-between border-b border-white/5 pb-3 mb-4">
+                <h3 className="flex items-center gap-2 text-md font-bold text-white">
+                  <Brain className="h-5 w-5 text-teal-400 animate-pulse" />
+                  AI Local Predictive Intelligence
+                </h3>
+                {loadingAi ? (
+                  <span className="text-xs text-slate-500 animate-pulse">Running geo-analysis...</span>
+                ) : aiInsights?.isPartOfCluster ? (
+                  <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded tracking-wider bg-red-500/10 border border-red-500/20 text-red-400 animate-pulse">
+                    Risk Hotspot Detected
+                  </span>
+                ) : (
+                  <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded tracking-wider bg-slate-800 border border-white/10 text-slate-400">
+                    Low Local Risk
+                  </span>
+                )}
+              </div>
+
+              {loadingAi ? (
+                <div className="space-y-2 py-2">
+                  <div className="h-4 bg-slate-800/50 rounded w-3/4 animate-pulse" />
+                  <div className="h-4 bg-slate-800/50 rounded w-5/6 animate-pulse" />
+                  <div className="h-3 bg-slate-800/30 rounded w-1/2 animate-pulse mt-4" />
+                </div>
+              ) : aiInsights ? (
+                <div className="space-y-4">
+                  <div className="p-3.5 rounded-xl bg-white/5 border border-white/5">
+                    <p className="text-xs text-slate-400 font-semibold mb-1 uppercase tracking-wider">Neighborhood Trend</p>
+                    <p className="text-sm text-slate-200">{aiInsights.trendAnalysis}</p>
+                  </div>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="p-3.5 rounded-xl bg-red-950/10 border border-red-500/10">
+                      <p className="text-xs text-red-400 font-bold mb-1 uppercase tracking-wider flex items-center gap-1">
+                        <TrendingUp className="h-3 w-3" /> Predictive Future Impact
+                      </p>
+                      <p className="text-xs text-slate-300 leading-relaxed italic">
+                        &quot;{aiInsights.prediction}&quot;
+                      </p>
+                    </div>
+                    <div className="p-3.5 rounded-xl bg-teal-950/10 border border-teal-500/10">
+                      <p className="text-xs text-teal-400 font-bold mb-1 uppercase tracking-wider flex items-center gap-1">
+                        <Sparkles className="h-3.5 w-3.5" /> Action Plan
+                      </p>
+                      <p className="text-xs text-slate-300 leading-relaxed">
+                        {aiInsights.recommendation}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500">Failed to generate AI localized predictions.</p>
+              )}
             </div>
           )}
 

@@ -14,6 +14,7 @@ import {
   MapPin,
   ChevronDown,
   Trophy,
+  Brain,
 } from "lucide-react";
 
 export function Navbar() {
@@ -63,6 +64,13 @@ export function Navbar() {
             >
               <Trophy className="h-4 w-4 text-yellow-400" />
               Leaderboard
+            </Link>
+            <Link
+              href="/insights"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-all"
+            >
+              <Brain className="h-4 w-4 text-teal-400" />
+              AI Insights
             </Link>
 
             {!loading && user && (
@@ -174,6 +182,14 @@ export function Navbar() {
             >
               <Trophy className="h-4 w-4 text-yellow-400" />
               Leaderboard
+            </Link>
+            <Link
+              href="/insights"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
+              onClick={() => setMobileOpen(false)}
+            >
+              <Brain className="h-4 w-4 text-teal-400" />
+              AI Insights
             </Link>
             {user ? (
               <>
