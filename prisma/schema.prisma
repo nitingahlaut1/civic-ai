@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Category {
+  ROAD
+  GARBAGE
+  WATER
+  ELECTRICITY
+  SAFETY
+  OTHER
+}
+
+enum VerificationStatus {
+  VERIFIED
+  FALSE
+}
+
+enum IssueStatus {
+  OPEN
+  RESOLVED
+}
+
+model User {
+  id            String   @id @default(cuid())
+  name          String
+  username      String   @unique
+  email         String   @unique
+  password      String
+  profileImage  String?
+  createdAt     DateTime @default(now())
+
+  issues        Issue[]
+  comments      Comment[]
+  verifications IssueVerification[]
+  tags          IssueTag[]
+  notifications Notification[]
+
+  // Follow system relations
+  followers     Follow[] @relation("followers")
+  following     Follow[] @relation("following")
+
+  @@map("users")
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower    User     @relation("following", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User     @relation("followers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followerId])
+  @@index([followingId])
+  @@map("follows")
+}
+
+model Issue {
+  id               String      @id @default(cuid())
+  title            String
+  description      String
+  category         Category
+  latitude         Float
+  longitude        Float
+  address          String?
+  imageUrl         String?
+  userId           String
+  status              IssueStatus @default(OPEN)
+  resolvedImageUrl    String?
+  resolvedDescription String?
+  resolvedAt          DateTime?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comments         Comment[]
+  verifications    IssueVerification[]
+  tags             IssueTag[]
+
+  @@index([category])
+  @@index([userId])
+  @@index([createdAt])
+  @@index([status])
+  @@map("issues")
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  text      String
+  userId    String
+  issueId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  issue Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+
+  @@index([issueId])
+  @@index([userId])
+  @@map("comments")
+}
+
+model IssueVerification {
+  id       String             @id @default(cuid())
+  issueId  String
+  userId   String
+  status   VerificationStatus
+
+  issue Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([issueId, userId])
+  @@map("issue_verifications")
+}
+
+model IssueTag {
+  id      String @id @default(cuid())
+  issueId String
+  userId  String
+
+  issue Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([issueId, userId])
+  @@map("issue_tags")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  message   String
+  issueId   String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
